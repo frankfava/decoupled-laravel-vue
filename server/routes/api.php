@@ -1,8 +1,9 @@
 <?php
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-});
+Route::get('/ping/guest', fn () => 'pong')->name('ping.guest');
+
+Route::post('/login', [Auth\AuthenticationController::class, 'store'])->name('login');
+

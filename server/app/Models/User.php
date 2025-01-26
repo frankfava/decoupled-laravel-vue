@@ -8,11 +8,14 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\NewAccessToken;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
+
+    const LOGIN_TOKEN_NAME = 'AppToken';
 
     protected $fillable = [
         'first_name',
@@ -69,5 +72,14 @@ class User extends Authenticatable
     public function canEdit(): Attribute
     {
         return Attribute::make(get: fn () => auth()->check() ? auth()->user()->can('update', $this) : null);
+    }
+
+    public function createLoginToken(): NewAccessToken
+    {
+        $this->tokens()->where('name', self::LOGIN_TOKEN_NAME)->delete();
+
+        $token = $this->createToken(self::LOGIN_TOKEN_NAME);
+
+        return $token;
     }
 }

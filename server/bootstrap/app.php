@@ -36,8 +36,17 @@ return Application::configure(basePath: dirname(__DIR__))
             'ability' => CheckForAnyAbility::class,
         ]);
 
+        // Add Throttle
         $middleware->throttleApi('api');
+
+        // Add Decypt to top of API Group
+        $middleware->prependToGroup('api', \App\Http\Middleware\DecryptToken::class);
     })
+    ->withSingletons([
+        \App\Contracts\LoginResponse::class => \App\Http\Responses\LoginResponse::class,
+        \App\Contracts\LogoutResponse::class => \App\Http\Responses\LogoutResponse::class,
+    ])
+
     ->withExceptions(function (Exceptions $exceptions) {
         //
     })

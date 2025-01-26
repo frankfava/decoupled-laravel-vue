@@ -13,7 +13,7 @@ class AccessTokenTest extends TestCase
     #[Test]
     public function user_with_correct_token_can_access_api_on_sanctum_api_gaurd()
     {
-        $this->makeUserAndAuthenticate();
+        $this->makeUserAndAuthenticateWithToken();
 
         $this->getJson(route('ping.auth'))->assertSeeText('pong');
     }

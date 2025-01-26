@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Contracts\LoginResponse;
+use App\Contracts\LogoutResponse;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthenticationController extends Controller
@@ -29,19 +30,10 @@ class AuthenticationController extends Controller
         /** @var \App\Models\User */
         $user = Auth::user();
 
-        // find Existing
-        $user->tokens()->where('name', 'AppToken')->delete();
-
-        // Token
-        $token = $user->createToken('AppToken')->plainTextToken;
-
-        // Encrypt the token before sending it to the frontend
-        // $token = Crypt::encryptString($token);
-
-        // Return the encrypted token
-        return response()->json([
-            'user' => $user,
-            'token' => $token,
+        return app(LoginResponse::class, [
+            'token' => $user->createLoginToken(),
+            'encrypted' => true,
+            'message' => 'Login successful',
         ]);
     }
 
@@ -51,32 +43,11 @@ class AuthenticationController extends Controller
         return response()->json($request->user());
     }
 
-    /** Update Token for Authenticated User */
-    public function update(Request $request)
-    {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
-        ]);
-
-        $user = User::where('email', $request->email)->first();
-
-        if (! $user || ! Hash::check($request->password, $user->password)) {
-            throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
-            ]);
-        }
-
-        return $user->createToken($user->name)->plainTextToken;
-    }
-
     /** Logout the authenticated user */
     public function destroy(Request $request)
     {
-        $request->user()->tokens()->delete();
+        $request->user()->tokens()->where('name', User::LOGIN_TOKEN_NAME)->delete();
 
-        return response()->json([
-            'message' => 'Successfully logged out!',
-        ]);
+        return app(LogoutResponse::class);
     }
 }

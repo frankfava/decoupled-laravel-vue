@@ -19,7 +19,7 @@ class AuthenticationTest extends TestCase
             'password' => UserFactory::$defaultPassword,
         ])
             ->assertOk()
-            ->assertJsonStructure(['token', 'user' => ['id', 'name', 'email']]);
+            ->assertJsonStructure(['token', 'user' => ['id', 'first_name', 'email']]);
 
         $this->assertAuthenticated();
     }
@@ -38,50 +38,93 @@ class AuthenticationTest extends TestCase
     }
 
     #[Test]
-    public function test_that_an_authenticated_user_can_access_api()
+    public function authenticated_user_can_access_api()
     {
-        $user = $this->makeUserAndAuthenticate();
+        $user = $this->makeUserAndAuthenticateWithToken();
 
         $this->getJson(route('ping.auth'))
             ->assertOk()
             ->assertSeeText('pong');
-
     }
 
     #[Test]
     public function get_the_authenticated_users_data()
     {
-        $user = $this->makeUserAndAuthenticate();
+        $user = $this->makeUserAndAuthenticateWithToken();
 
         $this->getJson(route('user.self'))
             ->assertOk()
             ->assertJsonFragment(['id' => $user->id]);
-    }
-
-    #[Test]
-    public function authenticated_user_can_update_their_token()
-    {
-        $user = $this->makeUserAndAuthenticate();
-
-        $currentToken = $user->currentAccessToken();
-
-        $this->getJson(route('user.self'))
-            ->assertOk()
-            ->assertJsonFragment(['id' => $user->id]);
-
-        $this->assertNotEquals($currentToken, $user->fresh()->currentAccessToken());
     }
 
     #[Test]
     public function authenticated_user_can_logout()
     {
-        $user = $this->makeUserAndAuthenticate();
+        $user = $this->makeUserAndAuthenticateWithToken();
 
         $this->assertCount(1, $user->tokens);
 
         $this->deleteJson(route('logout'))
-            ->assertOk();
+            ->assertNoContent();
 
         $this->assertCount(0, $user->fresh()->tokens);
+    }
+
+    #[Test]
+    public function a_user_cannot_access_api_without_bearer_token()
+    {
+        $this->makeUserAndAuthenticateWithToken();
+
+        $this->withoutToken();
+
+        $this->getJson(route('ping.auth'))
+            ->assertUnauthorized()
+            ->assertDontSeeText('pong');
+    }
+
+    #[Test]
+    public function user_cannot_access_api_with_inccorrect_token()
+    {
+        $user = $this->makeUserAndAuthenticateWithToken();
+
+        $this->withToken('wrong-token');
+
+        $this->getJson(route('ping.auth'))
+            ->assertUnauthorized()
+            ->assertDontSeeText('pong');
+    }
+
+    #[Test]
+    public function a_user_can_access_api_using_encrypted_token()
+    {
+        $this->makeUserAndAuthenticateWithToken(encryptToken: true);
+
+        $this->getJson(route('ping.auth'))
+            ->assertOk()
+            ->assertSeeText('pong');
+    }
+
+    #[Test]
+    public function a_user_cannot_access_api_using_wrong_encrypted_token()
+    {
+        $this->makeUserAndAuthenticateWithToken(encryptToken: true);
+
+        $this->withToken('wrong-token');
+
+        $this->getJson(route('ping.auth'))
+            ->assertUnauthorized()
+            ->assertDontSeeText('pong');
+    }
+
+    #[Test]
+    public function a_user_cannot_access_api_if_encrypted_is_sent_but_not_flagged()
+    {
+        $user = $this->makeUserAndAuthenticateWithToken(encryptToken: true);
+
+        $this->withoutHeader('TOKEN-ENCRYPTED');
+
+        $this->getJson(route('ping.auth'))
+            ->assertUnauthorized()
+            ->assertDontSeeText('pong');
     }
 }

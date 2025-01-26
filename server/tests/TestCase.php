@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 
@@ -74,23 +75,42 @@ abstract class TestCase extends BaseTestCase
             unset($args['createToken']);
         }
 
-        // Set Abilities for Token
-        $abilities = [];
-        if (isset($args['abilities'])) {
-            $abilities = $args['abilities'];
-            unset($args['abilities']);
+        // Create a Token in Database
+        $encryptToken = false;
+        if (isset($args['encryptToken'])) {
+            $encryptToken = (bool) $args['encryptToken'];
+            unset($args['encryptToken']);
         }
 
         // Make the user
         $user = $this->makeUser(...$args);
 
         if ($createToken) {
-            $token = $user->createToken('AppToken', $abilities)->plainTextToken;
-            $user->withAccessToken($token);
+            $plainToken = $user->createLoginToken()->plainTextToken;
+            $user->withAccessToken($plainToken);
+
+            if ($encryptToken) {
+                $plainToken = Crypt::encryptString($plainToken);
+                $this->withHeader('TOKEN-ENCRYPTED', true);
+            }
+            $this->withToken($plainToken);
+        } else {
+            $this->actingAs($user, $guard ?? 'api');
         }
-        $this->actingAs($user, $guard ?? 'api');
 
         return $user;
+    }
+
+    /**
+     * Make and authenticate User
+     *
+     * @return \App\Models\User
+     */
+    protected function makeUserAndAuthenticateWithToken(...$args)
+    {
+        $args['createToken'] = true;
+
+        return $this->makeUserAndAuthenticate(...$args);
     }
 
     /**

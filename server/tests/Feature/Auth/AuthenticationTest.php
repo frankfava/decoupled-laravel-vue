@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Http\Admin;
+namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Database\Factories\UserFactory;

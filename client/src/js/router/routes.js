@@ -18,6 +18,15 @@ export default [
         }
     },
     {
+        name: 'logout',
+        path: '/logout',
+        component: () => import('@/components/auth/Logout.vue'),
+        // beforeEnter: userMiddleware,
+        meta: {
+            title: 'Logout'
+        }
+    },
+    {
         name: "app",
         path: "/",
         // beforeEnter: userMiddleware,

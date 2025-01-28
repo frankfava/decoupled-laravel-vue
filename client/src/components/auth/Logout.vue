@@ -9,7 +9,7 @@ const router = useRouter();
 
 try {
     UserRoutes.Logout()
-    useRouter().replace('/login')
+    router.replace('/login')
 } catch (error) {
     console.error('Logout failed:', error);
 }

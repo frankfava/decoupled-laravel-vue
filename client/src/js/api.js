@@ -4,7 +4,8 @@ import { axiosInstance as axios, setToken, getToken, clearToken } from './axios'
 export const UserRoutes = {
     Login: async (data) => {
         let res = await axios.post('/login', data)
-        setToken(res.data.token);
+        const { token, token_is_encrypted } = res.data || {};
+        setToken(token, token_is_encrypted);
         return res
     },
     Show: async () => {
@@ -17,7 +18,8 @@ export const UserRoutes = {
     },
     Register: async (data) => {
         let res = await axios.post('/register', data)
-        setToken(res.data.token);
+        const { token, token_is_encrypted } = res.data || {};
+        setToken(token, token_is_encrypted);
         return res
     },
 }
